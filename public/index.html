@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrendScope Lite</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f5f6fa; color: #2d3436; }
+    nav { background: #2d3436; padding: 1em; display: flex; justify-content: space-between; align-items: center; color: white; }
+    nav .title { font-weight: bold; font-size: 1.2em; }
+    nav .links a { color: white; margin-left: 20px; text-decoration: none; }
+    nav .links a:hover { text-decoration: underline; }
+    .container { padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .btn { background: #0984e3; color: white; padding: 10px 15px; border: none; border-radius: 8px; cursor: pointer; }
+    .btn:hover { background: #74b9ff; }
+    input, textarea { width: 100%; padding: 8px; margin-top: 8px; margin-bottom: 8px; border-radius: 6px; border: 1px solid #dfe6e9; }
+    #trendCards { display: flex; gap: 10px; flex-wrap: wrap; }
+    #trendCards .trend { flex: 1 1 150px; background: #dfe6e9; padding: 10px; border-radius: 8px; text-align: center; }
+    #trendCards img { max-width: 100px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="title">TrendScope Lite</div>
+    <div class="links">
+      <a href="#">Keywords</a>
+      <a href="#">Listing Grader</a>
+      <a href="#">Store Analyzer</a>
+      <a href="#">Trending Ideas</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="card">
+      <h2>Keyword Research</h2>
+      <input id="kwInput" type="text" placeholder="Enter keyword">
+      <button class="btn" onclick="searchKeyword()">Search</button>
+      <ul id="kwResults"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Listing Grader</h2>
+      <textarea id="title" placeholder="Title"></textarea>
+      <textarea id="tags" placeholder="Tags (comma separated)"></textarea>
+      <textarea id="desc" placeholder="Description"></textarea>
+      <button class="btn" onclick="gradeListing()">Grade</button>
+      <p id="gradeScore"></p>
+    </div>
+
+    <div class="card">
+      <h2>Store Analyzer</h2>
+      <input id="storeUrl" type="text" placeholder="Store URL">
+      <button class="btn" onclick="analyzeStore()">Analyze</button>
+      <ul id="storeResults"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Trending Ideas</h2>
+      <button class="btn" onclick="loadTrending()">Load Trends</button>
+      <div id="trendCards"></div>
+    </div>
+  </div>
+
+  <script>
+    async function searchKeyword(){
+      const query = document.getElementById('kwInput').value;
+      const res = await fetch('/api/keywords', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
+      const data = await res.json();
+      document.getElementById('kwResults').innerHTML = data.keywords.map(k=>'<li>'+k+'</li>').join('');
+    }
+    async function gradeListing(){
+      const title = document.getElementById('title').value;
+      const tags = document.getElementById('tags').value.split(',');
+      const description = document.getElementById('desc').value;
+      const res = await fetch('/api/grader', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, tags, description }) });
+      const data = await res.json();
+      document.getElementById('gradeScore').innerText = 'Score: '+data.score+'/100';
+    }
+    async function analyzeStore(){
+      const url = document.getElementById('storeUrl').value;
+      const res = await fetch('/api/store', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+      const data = await res.json();
+      document.getElementById('storeResults').innerHTML = Object.entries(data.keywords).map(([k,v])=>'<li>'+k+': '+v+'</li>').join('');
+    }
+    async function loadTrending(){
+      const res = await fetch('/api/trending');
+      const data = await res.json();
+      document.getElementById('trendCards').innerHTML = data.ideas.map(i=>
+        '<div class="trend"><img src="'+i.img+'"><h4>'+i.title+'</h4><p>'+i.desc+'</p></div>'
+      ).join('');
+    }
+  </script>
+</body>
+</html>
